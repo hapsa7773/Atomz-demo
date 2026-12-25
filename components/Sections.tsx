@@ -171,7 +171,7 @@ export function Footer() {
         ))}
       </div>
       <p aria-hidden className="display mt-20 bg-gradient-to-b from-white via-silver to-[#55575b] bg-clip-text text-[18.5vw] text-transparent">ATOMZ</p>
-      <p className="mt-6 text-sm text-concrete">Proposed store experience for ATOMZ. Product images are 3D renders, and products and prices are for demonstration.</p>
+      <p className="mt-6 text-sm text-concrete">Proposed store experience for ATOMZ. Product images are supplied photos and 3D renders, and products and prices are for demonstration.</p>
     </footer>
   );
 }

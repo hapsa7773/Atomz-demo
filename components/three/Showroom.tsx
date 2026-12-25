@@ -1,114 +1,43 @@
 'use client';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
-import { useGLTF, useTexture } from '@react-three/drei';
+import { useTexture } from '@react-three/drei';
 import { Suspense, useEffect, useMemo, useRef, type MutableRefObject } from 'react';
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 
-type Item = { id: string; colour: string; x: number; z: number; y: number; yaw: number; pants?: boolean; print?: string };
-const ITEMS: Item[] = [
-  { id: 'tee-graphic', colour: '#1c1c1e', x: 0.32, z: 0.42, y: 0.04, yaw: -0.16, print: 'textures/print-carbon.png' },
-  { id: 'hoodie', colour: '#77767a', x: 1.12, z: 0.02, y: 0.08, yaw: -0.34 },
-  { id: 'jacket', colour: '#4b4d3b', x: -0.48, z: -0.12, y: 0.07, yaw: 0.3 },
-  { id: 'shirt', colour: '#e4e1da', x: 1.95, z: -0.42, y: 0.1, yaw: -0.42 },
-  { id: 'cargo', colour: '#55563f', x: -1.2, z: -0.45, y: 0.22, yaw: 0.34, pants: true },
-  { id: 'tee-minimal', colour: '#8d6656', x: -1.95, z: -0.85, y: 0.06, yaw: 0.4 },
-  { id: 'tee-black', colour: '#e8e5de', x: 2.75, z: -0.95, y: 0.05, yaw: -0.45 },
+/* the eight photographed pieces, in rail order */
+const ITEMS = [
+  'jacket-colourblock-sky', 'shirt-check-plum', 'jacket-colourblock-peach', 'shirt-check-forest',
+  'jacket-colourblock-lime', 'shirt-check-sand', 'jacket-colourblock-butter', 'jacket-colourblock-silver',
 ];
-ITEMS.forEach((i) => useGLTF.preload(`models/${i.id}.glb`));
+const GAP = 0.68, WIDTH = 0.8, HEIGHT = 1, HOOK = 0.2, CEILING = 2.6;
+const xOf = (i: number) => (i - (ITEMS.length - 1) / 2) * GAP;
 
-/* wind: cloth vertices move more the further they hang below the shoulders */
-function windify(mat: THREE.Material, time: { value: number }, phase: number) {
-  mat.onBeforeCompile = (s) => {
-    s.uniforms.uTime = time; s.uniforms.uPhase = { value: phase };
-    s.vertexShader = 'uniform float uTime; uniform float uPhase;\n' + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
-      float hang = smoothstep(0.05, 0.75, -position.y);
-      float gust = 0.65 + 0.35 * sin(uTime * 0.37 + uPhase);
-      transformed.z += hang * gust * (0.018 * sin(uTime * 1.5 + position.x * 9.0 + position.y * 6.0 + uPhase) + 0.007 * sin(uTime * 2.7 + position.x * 23.0 - position.y * 11.0));
-      transformed.x += hang * gust * 0.008 * sin(uTime * 1.1 + position.y * 5.0 + uPhase);`);
-  };
-}
-
-/* the baked occlusion is pitch black where layers touch; lift it once per geometry */
-function softenAO(geo: THREE.BufferGeometry) {
-  const c = geo.getAttribute('color');
-  if (!c || geo.userData.soft) return;
-  for (let i = 0; i < c.count; i++) {
-    const v = 0.5 + 0.5 * c.getX(i);
-    c.setXYZ(i, v, v, v);
-  }
-  c.needsUpdate = true; geo.userData.soft = true;
-}
-
-function Garment({ item, index, still }: { item: Item; index: number; still: boolean }) {
-  const { scene } = useGLTF(`models/${item.id}.glb`);
-  const hanger = useGLTF(`models/${item.pants ? 'hanger-clip' : 'hanger'}.glb`).scene;
-  const tex = useTexture(`textures/${item.id}.jpg`);
-  const print = useTexture(item.print ?? 'textures/blank.png');
+function Garment({ id, index, still }: { id: string; index: number; still: boolean }) {
+  const tex = useTexture(`img/hero/${id}.webp`);
   const group = useRef<THREE.Group>(null);
-  const time = useMemo(() => ({ value: 0 }), []);
-
-  const [body, metal] = useMemo(() => {
-    tex.flipY = false; tex.colorSpace = THREE.NoColorSpace; tex.anisotropy = 8; tex.needsUpdate = true;
-    print.flipY = false; print.colorSpace = THREE.SRGBColorSpace; print.anisotropy = 8; print.needsUpdate = true;
-    const colour = new THREE.Color(item.colour);
-    const lift = colour.clone().lerp(new THREE.Color('#8a8a90'), 0.22);
-    const make = (p: THREE.MeshPhysicalMaterialParameters) => {
-      const m = new THREE.MeshPhysicalMaterial({ color: colour, roughness: 0.92, sheen: 0.6, sheenRoughness: 0.5, sheenColor: lift, side: THREE.DoubleSide, vertexColors: true, ...p });
-      if (!still) windify(m, time, index * 1.9);
-      return m;
-    };
-    const cloth = make({ map: tex, bumpMap: tex, bumpScale: 1.4 });
-    if (item.print) {
-      // screen print: mixed into the fabric colour, so it can never z-fight with the cloth
-      const wind = cloth.onBeforeCompile.bind(cloth);
-      cloth.onBeforeCompile = (sh, r) => {
-        wind(sh, r);
-        sh.uniforms.uPrint = { value: print };
-        sh.fragmentShader = 'uniform sampler2D uPrint;\n' + sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
-          vec4 ink = texture2D(uPrint, vMapUv);
-          diffuseColor.rgb = mix(diffuseColor.rgb, ink.rgb, ink.a * 0.95);`);
-      };
-      cloth.customProgramCacheKey = () => 'printed';
-    }
-    const trim = make({ color: colour.clone().multiplyScalar(0.92), vertexColors: false });
-    const steel = new THREE.MeshStandardMaterial({ color: '#cfd1d4', metalness: 1, roughness: 0.24 });
-    const button = new THREE.MeshStandardMaterial({ color: '#34322e', roughness: 0.35 });
-    if (!still) { windify(steel, time, index * 1.9); windify(button, time, index * 1.9); }
-    const g = scene.clone(true);
-    g.traverse((o) => {
-      const mesh = o as THREE.Mesh;
-      if (!mesh.isMesh) return;
-      mesh.castShadow = true; mesh.receiveShadow = false;
-      softenAO(mesh.geometry);
-      const n = mesh.name || mesh.parent?.name || '';
-      mesh.material = n.startsWith('cloth') ? cloth : n.startsWith('metal') ? steel : n.startsWith('button') ? button : trim;
-    });
-    const h = hanger.clone(true);
-    h.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) { m.material = steel.clone(); m.castShadow = true; } });
-    return [g, h];
-  }, [scene, hanger, tex, print, item, index, still, time]);
+  useMemo(() => { tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8; tex.needsUpdate = true; }, [tex]);
 
   useFrame(({ clock }) => {
     if (still || !group.current) return;
-    const t = clock.elapsedTime; time.value = t;
+    const t = clock.elapsedTime;
     group.current.rotation.z = Math.sin(t * 0.55 + index * 2.1) * 0.011;
-    group.current.rotation.y = item.yaw + Math.sin(t * 0.31 + index) * 0.055;
+    group.current.rotation.y = Math.sin(t * 0.31 + index) * 0.06;
   });
 
-  const hookTop = item.pants ? 0.195 : 0.167;
-  const ceiling = 2.6;
   return (
-    <group position={[item.x, item.y, item.z]}>
-      {/* rope from the ceiling to the hook; the group pivots at the hook */}
-      <mesh position={[0, hookTop + (ceiling - hookTop) / 2 - 0.012, 0]}>
-        <cylinderGeometry args={[0.0042, 0.0042, ceiling - hookTop, 8]} />
+    <group position={[xOf(index), 0, 0]}>
+      {/* rope from the ceiling to the hook; the garment pivots at the hook */}
+      <mesh position={[0, (CEILING + HOOK) / 2 - 0.006, 0]}>
+        <cylinderGeometry args={[0.0042, 0.0042, CEILING - HOOK, 8]} />
         <meshStandardMaterial color="#77736a" roughness={1} />
       </mesh>
-      <group position={[0, hookTop, 0]}>
-        <group ref={group} rotation={[0, item.yaw, 0]}>
-          <group position={[0, -hookTop, 0]}><primitive object={body} /><primitive object={metal} /></group>
-        </group>
+      <group ref={group} position={[0, HOOK, 0]}>
+        {/* the photograph itself, unlit, so colours and prints stay as supplied */}
+        <mesh position={[0, 0.045 - HEIGHT / 2, 0]} castShadow>
+          <planeGeometry args={[WIDTH, HEIGHT]} />
+          <meshBasicMaterial map={tex} transparent alphaTest={0.35} color="#ffffff" toneMapped={false} fog={false} side={THREE.DoubleSide} />
+        </mesh>
       </group>
     </group>
   );
@@ -143,7 +72,7 @@ function Room() {
   return (
     <group>
       <color attach="background" args={['#1a1a19']} />
-      <fog attach="fog" args={['#1a1a19', 4.6, 9.5]} />
+      <fog attach="fog" args={['#1a1a19', 6.5, 13]} />
       <mesh position={[0, 0.6, -1.9]} receiveShadow><planeGeometry args={[14, 6]} /><meshStandardMaterial map={wall} color="#8a8884" roughness={0.95} /></mesh>
       <mesh position={[0, -1.3, 0.6]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow><planeGeometry args={[14, 6]} /><meshStandardMaterial map={floor} color="#5a5956" roughness={0.6} metalness={0.05} /></mesh>
       {/* display plinth edge */}
@@ -162,19 +91,26 @@ function Rig({ progress, still, onReady }: { progress: MutableRefObject<number>;
   const look = useRef(new THREE.Vector3());
   const smooth = useRef(0);
   useEffect(() => { onReady(); }, [onReady]);
+  const narrow = size.width / size.height < 0.9;
+  const aspect = size.width / size.height;
   const curves = useMemo(() => {
     const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
+    const fit = (width: number) => width / (2 * Math.tan(THREE.MathUtils.degToRad(18)) * aspect);
+    // wide screens open on the whole rail; phones open on two pieces and travel along it
+    const far = narrow ? fit(1.5) : Math.max(3.4, fit(5.75));
+    const near = narrow ? fit(1.5) : Math.max(2.4, fit(3));
+    const side = narrow ? xOf(ITEMS.length - 1) - GAP / 2 : xOf(5.5);
+    const xs = [0, -side, narrow ? -GAP : 0, side, 0];
+    const ys = narrow ? -0.62 : -0.65;
     return {
-      pos: new THREE.CatmullRomCurve3([V(0.25, -0.3, 3.55), V(-0.55, -0.1, 2.35), V(0.3, -0.16, 1.55), V(1.3, -0.14, 2.1), V(0.3, -0.2, 3.8)]),
-      aim: new THREE.CatmullRomCurve3([V(0.14, -0.52, 0), V(-0.55, -0.34, -0.2), V(0.3, -0.19, 0.4), V(1.25, -0.28, 0), V(0.2, -0.46, -0.2)]),
+      pos: new THREE.CatmullRomCurve3(xs.map((x, i) => V(x, ys + 0.3, i % 4 === 0 ? far : near))),
+      aim: new THREE.CatmullRomCurve3(xs.map((x, i) => V(x, i % 4 === 0 ? ys : -0.4, 0))),
     };
-  }, []);
+  }, [narrow, aspect]);
   useFrame(({ pointer }, dt) => {
     smooth.current = THREE.MathUtils.damp(smooth.current, progress.current, still ? 100 : 5, dt);
     const p = curves.pos.getPoint(smooth.current);
     const a = curves.aim.getPoint(smooth.current);
-    const narrow = size.width / size.height < 0.9;
-    if (narrow) { p.z += 0.75; p.x = p.x * 0.55 + 0.17; a.x = a.x * 0.55 + 0.17; a.y -= 0.02; }
     if (!still) { p.x += pointer.x * 0.07; p.y += pointer.y * 0.04; }
     camera.position.copy(p); look.current.copy(a); camera.lookAt(look.current);
   });
@@ -188,7 +124,7 @@ export default function Showroom({ progress, active, onReady }: { progress: Muta
       gl={{ antialias: true, toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 1.05 }}>
       <Room />
       <Suspense fallback={null}>
-        {ITEMS.map((it, i) => <Garment key={it.id} item={it} index={i} still={still} />)}
+        {ITEMS.map((id, i) => <Garment key={id} id={id} index={i} still={still} />)}
         <Rig progress={progress} still={still} onReady={onReady} />
       </Suspense>
     </Canvas>

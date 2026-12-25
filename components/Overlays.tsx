@@ -1,6 +1,6 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
-import { byId, inr, shot, VIEWS, type Product } from '@/lib/products';
+import { byId, inr, shot, viewsOf, type Product } from '@/lib/products';
 import { useStore } from '@/lib/store';
 import { Sizes, Swatches } from './Picker';
 
@@ -68,15 +68,15 @@ function Detail({ id, initial }: { id: string; initial?: string }) {
   return (
     <div ref={ref} data-layer tabIndex={-1} role="dialog" aria-modal="true" aria-label={p.name} className="swap fixed inset-0 z-40 overflow-y-auto bg-bone text-ink outline-none">
       <div className="min-h-full lg:grid lg:h-full lg:grid-cols-[1.5fr_1fr]">
-        <div className="studio relative flex flex-col lg:h-dvh">
+        <div className="studio relative flex flex-col lg:h-dvh" style={p.photo ? { background: p.photo } : undefined}>
           <div className="relative h-[62svh] cursor-zoom-in overflow-hidden lg:h-auto lg:flex-1"
             onPointerMove={(e) => { if (e.pointerType !== 'mouse') return; const r = e.currentTarget.getBoundingClientRect(); setZoom({ x: ((e.clientX - r.left) / r.width) * 100, y: ((e.clientY - r.top) / r.height) * 100 }); }}
             onPointerLeave={() => setZoom(null)}>
-            <img key={view + colour} src={shot(id, colour, view)} alt={`${p.name}, ${view} view`} className="garment absolute inset-0 h-full w-full object-contain transition-transform duration-200"
+            <img key={view + colour} src={shot(id, colour, view)} alt={`${p.name}, ${view} view`} className={`${p.photo ? '' : 'garment'} absolute inset-0 h-full w-full object-contain transition-transform duration-200`}
               style={zoom ? { transform: 'scale(1.9)', transformOrigin: `${zoom.x}% ${zoom.y}%` } : undefined} />
           </div>
           <div className="flex justify-center gap-2 p-4">
-            {VIEWS.map((v) => (
+            {viewsOf(p).map((v) => (
               <button key={v.id} onClick={() => setView(v.id)} aria-pressed={view === v.id} aria-label={v.label} className={`studio w-16 border-2 md:w-20 ${view === v.id ? 'border-ink' : 'border-transparent'}`}>
                 <img src={shot(id, colour, v.id)} alt="" className="aspect-4/5 w-full object-contain" />
               </button>
@@ -106,7 +106,7 @@ function Quick({ id, initial }: { id: string; initial?: string }) {
     <div className="fixed inset-0 z-40 grid place-items-end bg-black/70 md:place-items-center md:p-6" onClick={() => openQuick(null)}>
       <div ref={ref} data-layer tabIndex={-1} role="dialog" aria-modal="true" aria-label={`Quick view: ${p.name}`} onClick={(e) => e.stopPropagation()}
         className="swap max-h-[92svh] w-full overflow-y-auto bg-bone text-ink outline-none md:grid md:max-w-4xl md:grid-cols-2">
-        <div className="studio relative h-[36svh] md:h-full md:min-h-[34rem]"><img src={shot(id, colour)} alt={p.name} className="garment absolute inset-0 h-full w-full object-contain" /></div>
+        <div className="studio relative h-[36svh] md:h-full md:min-h-[34rem]" style={p.photo ? { background: p.photo } : undefined}><img src={shot(id, colour)} alt={p.name} className="absolute inset-0 h-full w-full object-contain" /></div>
         <div className="p-6 md:p-8">
           <div className="flex items-start justify-between gap-4"><h2 className="display text-2xl">{keepWords(p.name)}</h2><button onClick={() => openQuick(null)} className="text-sm font-semibold underline">Close</button></div>
           <p className="mt-3 text-xl font-semibold">{inr(p.price)}</p>

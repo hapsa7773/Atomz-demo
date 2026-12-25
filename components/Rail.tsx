@@ -1,17 +1,44 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
-import { products, inr, shot } from '@/lib/products';
+import { products, inr, shot, type Colour, type Product } from '@/lib/products';
 import { useStore } from '@/lib/store';
+import { Sizes } from './Picker';
 
-const tabs = [['all', 'Everything'], ['tees', 'Tees'], ['layers', 'Layers'], ['bottoms', 'Bottoms']] as const;
+const tabs = [['all', 'Everything'], ['jacket-colourblock', 'Jackets'], ['shirt-check', 'Shirts']] as const;
+
+/** One garment on its hanger, with its swing tag underneath. */
+function Hung({ p, colour, delay, dragged }: { p: Product; colour: Colour; delay: number; dragged: () => boolean }) {
+  const [size, setSize] = useState('');
+  const [ask, setAsk] = useState(false);
+  const { add, openDetail } = useStore.getState();
+  return (
+    <div style={{ animationDelay: `${delay}ms` }} className="group relative w-[68vw] shrink-0 text-center sm:w-[340px]">
+      <button className="relative z-20 block w-full origin-[50%_26px]" style={{ transform: 'rotate(var(--swing, 0deg))' }}
+        onClick={() => { if (!dragged()) openDetail(p.id, colour.id); }} aria-label={`${p.name} in ${colour.name}, ${inr(p.price)}. View details`}>
+        <img src={shot(p.id, colour.id)} alt="" draggable={false} width={800} height={1000}
+          className="pointer-events-none aspect-4/5 w-full origin-top object-contain transition duration-500 group-hover:scale-[1.04] group-hover:rotate-[1.2deg] group-hover:brightness-110" />
+      </button>
+      {/* swing tag */}
+      <div className="relative mx-auto mt-4 w-64 bg-bone px-4 pt-5 pb-4 text-ink [--on:#ece9e2]">
+        <span aria-hidden className="absolute top-2 left-1/2 size-2 -translate-x-1/2 rounded-full bg-ink/80" />
+        <p className="text-sm font-semibold">{p.name}</p>
+        <p className="text-xs text-ink/65">{colour.name}</p>
+        <p className="display mt-2 text-2xl">{inr(p.price)}</p>
+        <div className="mt-3 flex justify-center"><Sizes small p={p} value={size} onChange={(s) => { setSize(s); setAsk(false); }} /></div>
+        <button className="btn btn-dark mt-3 !min-h-10 w-full !text-sm" onClick={() => (size ? add(p.id, size, colour.id) : setAsk(true))}>Add to Cart</button>
+        <p className="mt-1 min-h-4 text-xs font-semibold" role="status">{ask ? 'Choose a size first.' : ''}</p>
+      </div>
+    </div>
+  );
+}
 
 /** A shop rail you slide sideways; the hangers swing with the speed of the slide. */
 export default function Rail() {
   const [tab, setTab] = useState<(typeof tabs)[number][0]>('all');
-  const openDetail = useStore((s) => s.openDetail);
   const track = useRef<HTMLDivElement>(null);
   const drag = useRef({ down: false, x: 0, start: 0, moved: 0 });
-  const list = products.filter((p) => tab === 'all' || p.category === tab);
+  // only photographed pieces hang here: one hanger for every colour
+  const list = products.filter((p) => p.photo && (tab === 'all' || p.id === tab)).flatMap((p) => p.colours.map((colour) => ({ p, colour })));
 
   useEffect(() => {
     const el = track.current!;
@@ -53,22 +80,7 @@ export default function Rail() {
           onPointerMove={(e) => { const d = drag.current; if (!d.down) return; const dx = e.clientX - d.x; d.moved = Math.max(d.moved, Math.abs(dx)); track.current!.scrollLeft = d.start - dx; }}
           onPointerUp={() => (drag.current.down = false)} onPointerLeave={() => (drag.current.down = false)}>
           <div key={tab} className="swap mx-auto flex">
-            {list.map((p, i) => (
-              <button key={p.id} style={{ animationDelay: `${i * 60}ms` }} onClick={() => { if (drag.current.moved < 8) openDetail(p.id); drag.current.moved = 0; }}
-                className="group relative w-[68vw] shrink-0 text-center sm:w-[340px]" aria-label={`${p.name}, ${inr(p.price)}. View details`}>
-                <div className="relative z-20 origin-[50%_26px]" style={{ transform: 'rotate(var(--swing, 0deg))' }}>
-                  <img src={shot(p.id, p.colours[0].id)} alt="" draggable={false} width={800} height={1000}
-                    className="garment pointer-events-none aspect-4/5 w-full origin-top object-contain transition-transform duration-500 group-hover:rotate-[1.2deg] group-hover:scale-[1.04]" />
-                </div>
-                {/* swing tag */}
-                <div className="relative mx-auto mt-4 w-60 bg-bone px-4 pt-5 pb-4 text-ink transition-transform duration-500 group-hover:-rotate-2">
-                  <span aria-hidden className="absolute top-2 left-1/2 size-2 -translate-x-1/2 rounded-full bg-ink/80" />
-                  <p className="text-sm font-semibold">{p.name}</p>
-                  <p className="display mt-2 text-2xl">{inr(p.price)}</p>
-                  <p className="mt-2 text-xs text-ink/65">Sizes {p.sizes.join('  ')}</p>
-                </div>
-              </button>
-            ))}
+            {list.map(({ p, colour }, i) => <Hung key={p.id + colour.id} p={p} colour={colour} delay={i * 60} dragged={() => { const m = drag.current.moved >= 8; drag.current.moved = 0; return m; }} />)}
           </div>
         </div>
       </div>

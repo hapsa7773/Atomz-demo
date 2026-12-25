@@ -12,10 +12,10 @@ export default function ProductCard({ p }: { p: Product }) {
   const name = p.colours.find((c) => c.id === colour)!.name;
   return (
     <article className="flex flex-col [--on:#090909]">
-      <div className="studio group relative aspect-4/5 overflow-hidden">
+      <div className="studio group relative aspect-4/5 overflow-hidden" style={p.photo ? { background: p.photo } : undefined}>
         <button onClick={() => openDetail(p.id, colour)} className="absolute inset-0" aria-label={`View ${p.name}`}>
-          <img src={shot(p.id, colour)} alt={`${p.name} in ${name}`} loading="lazy" className="garment absolute inset-0 h-full w-full object-contain transition duration-500 group-hover:opacity-0" />
-          <img src={shot(p.id, colour, 'side')} alt="" loading="lazy" className="garment absolute inset-0 h-full w-full object-contain opacity-0 transition duration-500 group-hover:opacity-100" />
+          <img src={shot(p.id, colour)} alt={`${p.name} in ${name}`} loading="lazy" className={`${p.photo ? '' : 'garment'} absolute inset-0 h-full w-full object-contain transition duration-500 group-hover:opacity-0`} />
+          <img src={shot(p.id, colour, p.photo ? 'all' : 'side')} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-contain opacity-0 transition duration-500 group-hover:opacity-100" />
         </button>
         <button onClick={() => openQuick(p.id, colour)} className="btn btn-dark absolute right-3 bottom-3 !min-h-10 !px-4 !text-sm md:translate-y-2 md:opacity-0 md:transition md:group-hover:translate-y-0 md:group-hover:opacity-100 md:focus-visible:opacity-100">Quick View</button>
       </div>
