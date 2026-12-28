@@ -4,7 +4,7 @@ import { products, inr, shot, type Colour, type Product } from '@/lib/products';
 import { useStore } from '@/lib/store';
 import { Sizes } from './Picker';
 
-const tabs = [['all', 'Everything'], ['jacket-colourblock', 'Jackets'], ['shirt-check', 'Shirts']] as const;
+const tabs = [['all', 'Everything'], ['tees', 'T-Shirts'], ['hoodies', 'Hoodies'], ['lowers', 'Lowers'], ['shirts', 'Shirts'], ['jackets', 'Jackets']] as const;
 
 /** One garment on its hanger, with its swing tag underneath. */
 function Hung({ p, colour, delay, dragged }: { p: Product; colour: Colour; delay: number; dragged: () => boolean }) {
@@ -38,7 +38,7 @@ export default function Rail() {
   const track = useRef<HTMLDivElement>(null);
   const drag = useRef({ down: false, x: 0, start: 0, moved: 0 });
   // only photographed pieces hang here: one hanger for every colour
-  const list = products.filter((p) => p.photo && (tab === 'all' || p.id === tab)).flatMap((p) => p.colours.map((colour) => ({ p, colour })));
+  const list = products.filter((p) => p.photo && (tab === 'all' || p.category === tab)).flatMap((p) => p.colours.map((colour) => ({ p, colour })));
 
   useEffect(() => {
     const el = track.current!;
@@ -64,7 +64,7 @@ export default function Rail() {
           <h2 className="display text-[clamp(2.4rem,6vw,5.5rem)]">The rail</h2>
           <p className="mt-4 max-w-md text-bone/70">Slide it sideways, like the rail in a store. Tap a piece to see it up close.</p>
         </div>
-        <div className="flex gap-6 overflow-x-auto text-sm" role="tablist" aria-label="Collections">
+        <div className="flex flex-wrap gap-x-6 gap-y-3 text-sm" role="tablist" aria-label="Collections">
           {tabs.map(([id, label]) => (
             <button key={id} role="tab" aria-selected={tab === id} onClick={() => setTab(id)}
               className={`border-b-2 pb-2 font-semibold ${tab === id ? 'border-bone' : 'border-transparent text-bone/55 hover:text-bone'}`}>{label}</button>

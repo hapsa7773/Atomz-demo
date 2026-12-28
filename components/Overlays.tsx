@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { byId, inr, shot, viewsOf, type Product } from '@/lib/products';
 import { useStore } from '@/lib/store';
-import { Sizes, Swatches } from './Picker';
+import { Heart, Sizes, Swatches } from './Picker';
 
 const keepWords = (name: string) => name.split(' ').map((w, i) => <span key={i}><span className="inline-block">{w}</span> </span>);
 
@@ -41,7 +41,7 @@ function Buy({ p, colour, setColour, withQty }: { p: Product; colour: string; se
     <div className="[--on:#ece9e2]">
       <p className="mt-7 mb-3 text-sm">Colour: <b>{p.colours.find((c) => c.id === colour)!.name}</b></p>
       <Swatches p={p} value={colour} onChange={setColour} />
-      <p className="mt-6 mb-3 text-sm">{p.category === 'bottoms' ? 'Waist size' : 'Size'}{size && <>: <b>{size}</b></>}</p>
+      <p className="mt-6 mb-3 text-sm">{p.category === 'lowers' ? 'Waist size' : 'Size'}{size && <>: <b>{size}</b></>}</p>
       <Sizes p={p} value={size} onChange={(s) => { setSize(s); setAsk(false); }} />
       <div className="mt-7 flex gap-3">
         {withQty && (
@@ -64,6 +64,8 @@ function Detail({ id, initial }: { id: string; initial?: string }) {
   const [view, setView] = useState<string>('front');
   const [zoom, setZoom] = useState<{ x: number; y: number } | null>(null);
   const openDetail = useStore((s) => s.openDetail);
+  const saved = useStore((s) => s.wish.includes(id));
+  const toggleWish = useStore((s) => s.toggleWish);
   const ref = useLayer(true, () => openDetail(null));
   return (
     <div ref={ref} data-layer tabIndex={-1} role="dialog" aria-modal="true" aria-label={p.name} className="swap fixed inset-0 z-40 overflow-y-auto bg-bone text-ink outline-none">
@@ -88,8 +90,11 @@ function Detail({ id, initial }: { id: string; initial?: string }) {
           <p className="mt-4 text-2xl font-semibold">{inr(p.price)}</p>
           <p className="text-sm text-ink/60">Demo price, inclusive of taxes</p>
           <Buy p={p} colour={colour} setColour={setColour} withQty />
+          <button onClick={() => toggleWish(id)} aria-pressed={saved} className="flex items-center gap-2 py-2 text-sm font-semibold"><Heart filled={saved} />{saved ? 'Saved to wishlist' : 'Add to wishlist'}</button>
           <p className="mt-6 max-w-prose leading-relaxed">{p.blurb}</p>
           <ul className="mt-5 border-t border-ink/20">{p.details.map((d) => <li key={d} className="border-b border-ink/20 py-3 text-sm">{d}</li>)}</ul>
+          <h3 className="mt-6 font-semibold">Material and care</h3>
+          <p className="mt-2 text-sm text-ink/70">Fabric and wash care details are not available for this item yet.</p>
         </div>
       </div>
       <button onClick={() => openDetail(null)} className="btn btn-dark fixed top-3 right-3 !min-h-10 !px-4">Close</button>
@@ -119,7 +124,7 @@ function Quick({ id, initial }: { id: string; initial?: string }) {
 }
 
 function Cart() {
-  const { lines, cartOpen, openCart, setQty, remove, openDetail } = useStore();
+  const { lines, cartOpen, openCart, setQty, remove } = useStore();
   const ref = useLayer(cartOpen, () => openCart(false));
   const [note, setNote] = useState(false);
   const subtotal = lines.reduce((n, l) => n + (byId(l.id)?.price ?? 0) * l.qty, 0);
@@ -131,7 +136,7 @@ function Cart() {
         <div className="flex items-center justify-between border-b border-bone/15 p-5"><h2 className="display text-2xl">Your cart</h2><button onClick={() => openCart(false)} className="text-sm font-semibold underline">Close</button></div>
         {lines.length === 0 ? (
           <div className="flex flex-1 flex-col items-center justify-center gap-5 p-8 text-center"><p>Your cart is empty.</p>
-            <button className="btn btn-solid" onClick={() => { openCart(false); openDetail(null); setTimeout(() => document.getElementById('shop')?.scrollIntoView(), 50); }}>Shop the collection</button></div>
+            <button className="btn btn-solid" onClick={() => { useStore.getState().go('#/shop/all'); }}>Shop the collection</button></div>
         ) : (
           <ul className="flex-1 overflow-y-auto px-5">
             {lines.map((l) => {

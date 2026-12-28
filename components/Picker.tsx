@@ -26,3 +26,11 @@ export function Sizes({ p, value, onChange, small }: { p: Product; value: string
     </div>
   );
 }
+
+export function Heart({ filled }: { filled?: boolean }) {
+  return (
+    <svg viewBox="0 0 24 24" className="size-5" fill={filled ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="1.8" aria-hidden>
+      <path d="M12 20.3 4.6 13a4.9 4.9 0 0 1 7-6.9l.4.4.4-.4a4.9 4.9 0 0 1 7 6.9Z" />
+    </svg>
+  );
+}

@@ -31,3 +31,12 @@ button { cursor: pointer; }
 @keyframes rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
 .swap > * { animation: rise .5s cubic-bezier(.2,.7,.2,1) both; }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } *, *::before, *::after { animation: none !important; transition: none !important; } }
+
+/* 3 second preloader */
+.preloader { display: none; }
+html[data-preload] { overflow: hidden; }
+html[data-preload] .preloader { position: fixed; inset: 0; z-index: 100; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.5rem; background: var(--color-ink); animation: preload-out .4s ease 2.6s forwards; }
+.preloader span { display: block; width: min(14rem, 50vw); height: 2px; background: rgb(236 233 226 / .18); }
+.preloader i { display: block; height: 100%; background: var(--color-bone); transform-origin: left; animation: preload-fill 2.6s cubic-bezier(.4,0,.2,1) forwards; }
+@keyframes preload-fill { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes preload-out { to { opacity: 0; } }

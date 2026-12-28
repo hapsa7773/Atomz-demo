@@ -7,8 +7,8 @@ import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment
 
 /* the eight photographed pieces, in rail order */
 const ITEMS = [
-  'jacket-colourblock-sky', 'shirt-check-plum', 'jacket-colourblock-peach', 'shirt-check-forest',
-  'jacket-colourblock-lime', 'shirt-check-sand', 'jacket-colourblock-butter', 'jacket-colourblock-silver',
+  'hoodie-camel', 'jacket-tan', 'hoodie-eye-red', 'hoodie-olive',
+  'jacket-navy', 'hoodie-eye-brown', 'hoodie-offwhite', 'hoodie-red',
 ];
 const GAP = 0.68, WIDTH = 0.8, HEIGHT = 1, HOOK = 0.2, CEILING = 2.6;
 const xOf = (i: number) => (i - (ITEMS.length - 1) / 2) * GAP;

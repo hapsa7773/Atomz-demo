@@ -13,7 +13,7 @@ export function NewArrivals() {
     <section id="new" className="bg-bone text-ink">
       <div className="grid lg:grid-cols-2">
         <button onClick={() => open(a.id)} className="studio relative min-h-[70svh] overflow-hidden" aria-label={`View ${a.name}`}>
-          <img src={shot(a.id, a.colours[0].id, 'side')} alt={a.name} loading="lazy" className="garment absolute inset-0 h-full w-full object-contain transition duration-700 hover:scale-[1.04]" />
+          <img src={shot(a.id, a.colours[0].id)} alt={a.name} loading="lazy" className="garment absolute inset-0 h-full w-full object-contain transition duration-700 hover:scale-[1.04]" />
         </button>
         <div className="flex flex-col justify-between gap-12 px-5 py-20 md:px-12">
           <div>
@@ -62,7 +62,7 @@ export function World() {
   return (
     <section id="world" aria-label="Explore the ATOMZ world">
       <div className="relative min-h-svh overflow-hidden">
-        <img src="img/scene/showroom.webp" alt="A concrete showroom with ATOMZ clothing hanging under spotlights" loading="lazy" className="absolute inset-0 h-full w-full object-cover" />
+        <img src="img/scene/showroom.webp" alt="The reception of the ATOMZ store" loading="lazy" className="absolute inset-0 h-full w-full object-cover" />
         <div className="absolute inset-0 bg-gradient-to-t from-ink/90 via-transparent to-transparent" />
         <div className="absolute inset-x-0 bottom-0 px-5 pb-12 md:px-10">
           <h2 className={H}>Explore the<br />ATOMZ world</h2>
@@ -70,18 +70,18 @@ export function World() {
         </div>
       </div>
       <div className="grid md:grid-cols-[3fr_2fr]">
-        <figure className="relative"><img src="img/scene/pair.webp" alt="Two garments hanging against a concrete wall" loading="lazy" className="h-full w-full object-cover" /></figure>
-        <figure className="relative"><img src="img/scene/fabric.webp" alt="Close view of stitching and drawcords" loading="lazy" className="h-full w-full object-cover" /></figure>
+        <figure className="relative"><img src="img/scene/pair.webp" alt="Shelves with accessories in the ATOMZ store" loading="lazy" className="h-full w-full object-cover" /></figure>
+        <figure className="relative"><img src="img/scene/fabric.webp" alt="Close view of a hoodie drawcord and tag" loading="lazy" className="h-full w-full object-cover" /></figure>
       </div>
     </section>
   );
 }
 
 const elements = [
-  ['Carbon', '#1b1b1d', 'The base layer. It goes with everything you already own.', 'tee-black'],
-  ['Concrete', '#8b8a86', 'City grey, for the days that are mostly pavement.', 'hoodie'],
-  ['Chalk', '#e4e1da', 'Clean off-white that lets the cut show.', 'shirt'],
-  ['Olive', '#55563f', 'Workwear green, built around pockets.', 'cargo'],
+  ['Carbon', '#1b1b1d', 'Black with a print on the back.', 'tee-black'],
+  ['Concrete', '#8b8a86', 'City grey, for the days that are mostly pavement.', 'hoodie-grey'],
+  ['Chalk', '#e4e1da', 'Clean off-white that lets the cut show.', 'hoodie-offwhite'],
+  ['Olive', '#55563f', 'A muted green for every day.', 'hoodie-olive'],
 ] as const;
 
 export function Story() {
@@ -105,15 +105,15 @@ export function Story() {
         <p className="mt-5 min-h-12 max-w-sm text-silver" aria-live="polite">{text}</p>
       </div>
       <button onClick={() => open(id, colour)} className="studio swap relative aspect-4/5 w-full overflow-hidden" aria-label={`View ${p.name} in ${name}`}>
-        <img key={id} src={shot(id, colour, 'side')} alt={`${p.name} in ${name}`} loading="lazy" className="garment h-full w-full object-contain" />
+        <img key={id} src={shot(id, colour, p.photo ? 'front' : 'side')} alt={`${p.name} in ${name}`} loading="lazy" className="garment h-full w-full object-contain" />
       </button>
     </section>
   );
 }
 
 const posts = [
-  ['tee-graphic', 'carbon', 'detail'], ['hoodie', 'sand', 'side'], ['shirt', 'slate', 'detail'], ['cargo', 'sand', 'side'],
-  ['tee-minimal', 'clay', 'front'], ['jacket', 'olive', 'detail'], ['tee-black', 'olive', 'side'], ['hoodie', 'carbon', 'detail'],
+  ['hoodie-eye-red', 'red', 'all'], ['jacket-tan', 'brown', 'all'], ['hoodie-olive', 'olive', 'all'], ['lower-brown', 'chocolate', 'all'],
+  ['tee-graphic', 'carbon', 'all'], ['jacket-navy', 'navy', 'all'], ['hoodie-eye-cream', 'cream', 'all'], ['shirt-check', 'plum', 'all'],
 ] as const;
 
 export function Feed() {
@@ -126,7 +126,7 @@ export function Feed() {
       <div className="grid grid-cols-2 md:grid-cols-4">
         {posts.map(([id, c, v]) => (
           <button key={id + c + v} onClick={() => (byId(id) ? open(id, c) : goTo('collection'))} aria-label={`Open ${byId(id)?.name ?? 'collection'}`}
-            className={`group aspect-square overflow-hidden ${c === 'carbon' || c === 'slate' || c === 'olive' ? 'studio' : 'studio-dark'}`}>
+            className="studio-dark group aspect-square overflow-hidden">
             <img src={shot(id, c, v)} alt="" loading="lazy" className="h-full w-full object-cover transition duration-700 group-hover:scale-110" />
           </button>
         ))}
@@ -171,7 +171,7 @@ export function Footer() {
         ))}
       </div>
       <p aria-hidden className="display mt-20 bg-gradient-to-b from-white via-silver to-[#55575b] bg-clip-text text-[18.5vw] text-transparent">ATOMZ</p>
-      <p className="mt-6 text-sm text-concrete">Proposed store experience for ATOMZ. Product images are supplied photos and 3D renders, and products and prices are for demonstration.</p>
+      <p className="mt-6 text-sm text-concrete">Proposed store experience for ATOMZ. Product images are supplied photos, and products and prices are for demonstration.</p>
     </footer>
   );
 }
